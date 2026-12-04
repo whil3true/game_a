@@ -1,3 +1,3 @@
 # Resume development
 
-The working branch is feature/initial-game-development from caaa2f0 on dev. Draft PR 1 targets dev. Run npm ci, npm test and npm run balance. The rules checkpoint covers all four watches, six kinds of events, salvage and both endings. Continue with the browser view, local saves, sound, release assembly and visual QA.
+Continue feature/initial-game-development and draft PR 1 into dev. The starting commit was caaa2f0. Run npm ci, npm test, npm run build and npm run check. npm run dev serves the built distribution; the archive command is npm run zip. Browser QA should exercise the shipped bundle at /game_a/ and by opening an extracted index.html. Capture key states, measure a representative 60-second run and update QA before releasing.

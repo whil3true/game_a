@@ -3,3 +3,4 @@ dist/
 artifacts/
 __pycache__/
 *.pyc
+.build-tideglass/

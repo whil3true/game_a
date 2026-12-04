@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11282d">
+  <meta name="description" content="Keep a lighthouse through four strange tides in a turn-based coastal roguelite.">
+  <title>Tideglass</title>
+  <link rel="icon" type="image/png" href="assets/mark.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="image" href="assets/cover.webp">
+</head>
+<body data-screen="menu">
+  <main id="menu" class="menu-screen">
+    <div id="front-nav" class="front-nav"></div>
+    <div id="front-content" class="front-content" aria-live="polite">
+      <h1>Tideglass</h1>
+      <p>Lighting the lantern…</p>
+    </div>
+    <footer id="front-foot" class="front-foot"></footer>
+  </main>
+  <main id="game" class="game-screen" hidden>
+    <header id="mast" class="mast"></header>
+    <div class="play-layout">
+      <section class="sea-table" aria-labelledby="turn-label">
+        <div class="chart-top" id="chart-top"></div>
+        <div class="instrument">
+          <img class="dial-plate" src="assets/dial.webp" alt="">
+          <canvas id="chart"></canvas>
+        </div>
+        <div id="aim-strip" class="aim-strip"></div>
+      </section>
+      <aside class="console" id="console"></aside>
+    </div>
+    <footer class="game-foot" id="game-foot"></footer>
+  </main>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <div id="notice" role="status" hidden></div>
+  <noscript>Для запуска игры включите JavaScript. Enable JavaScript to play Tideglass.</noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

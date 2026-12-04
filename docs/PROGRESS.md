@@ -1,3 +1,5 @@
 # Progress
 
-The campaign rules, charge economy, echoes, eight relics, four watches and both endings run headlessly. Seven simulation tests pass. Across seeds 0–199 a one-action lookahead won 200 runs, a policy with occasional misfires won 172, and a keeper that only winds the lens lost all 200. These are automated policies, not human difficulty estimates. Original art is being integrated; browser verification is pending.
+The campaign, bilingual interface, seeded three-dimensional raster art, synthesized score, input, local saves, reduced-motion mode and static assembly are implemented. The nine rules and storage tests pass. Distribution inspection verifies 21 raster resources, local paths and matching language keys.
+
+The deterministic 200-chart simulation completed for each policy. The one-action lookahead won 200 runs, occasional misfires won 172 and winding alone lost all 200. Browser, visual and performance verification are in progress.

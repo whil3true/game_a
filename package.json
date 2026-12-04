@@ -11,5 +11,11 @@
     "balance": "node tools/balance.mjs",
     "zip": "npm run build && python3 tools/archive.py"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.2"
+  }
 }
