@@ -1,0 +1,93 @@
+name: Verify Tideglass and deploy dev
+
+on:
+  push:
+    branches:
+      - dev
+      - 'feature/**'
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run check
+      - run: npm run balance
+      - run: python3 tools/archive.py
+      - name: Select a Chromium browser
+        shell: bash
+        run: |
+          if command -v google-chrome > /dev/null; then
+            echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright-core install --with-deps chromium
+          fi
+      - name: Play the distributed archive under the Pages prefix
+        shell: bash
+        run: |
+          site_dir="$RUNNER_TEMP/tideglass-site"
+          mkdir -p "$site_dir/game_a"
+          unzip -q artifacts/tideglass-rc1.zip -d "$site_dir/game_a"
+          python3 -m http.server 4317 --directory "$site_dir" --bind 127.0.0.1 > "$RUNNER_TEMP/tideglass-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          export QA_URL=http://127.0.0.1:4317/game_a/
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$QA_URL" -o /dev/null
+          npm run test:browser
+          npm run bench
+      - name: Check opening the extracted game directly
+        run: QA_URL="file://$RUNNER_TEMP/tideglass-site/game_a/index.html" QA_OUTPUT=artifacts/qa-file npm run test:browser
+      - name: Keep verification evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-evidence
+          path: artifacts/qa*/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Distribute the verified game
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          path: artifacts/tideglass-rc1.zip
+          archive: false
+          retention-days: 30
+      - name: Configure Pages
+        if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6.0.0
+      - name: Package the dev site
+        if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: tideglass-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the verified dev site
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

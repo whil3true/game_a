@@ -1,3 +1,5 @@
 # Resume development
 
-Continue feature/initial-game-development and draft PR 1 into dev. The starting commit was caaa2f0. Run npm ci, npm test, npm run build and npm run check. npm run dev serves the built distribution; the archive command is npm run zip. Browser QA should exercise the shipped bundle at /game_a/ and by opening an extracted index.html. Capture key states, measure a representative 60-second run and update QA before releasing.
+Continue feature/initial-game-development and draft PR 1 into dev. The starting commit was caaa2f0. Run npm ci, npm test, npm run build and npm run check. npm run dev serves the built distribution; npm run zip packages it.
+
+The release workflow verifies the extracted archive under /game_a/ and by opening index.html directly. It runs the campaign through browser input, captures both endings and samples 60 seconds of frame intervals. Review its evidence, address defects and update docs/QA.md. Only a verified dev build may deploy to Pages.
