@@ -3,7 +3,7 @@ import { KINDS, nextLane, targets } from './rules.js';
 const TAU=Math.PI*2, STEP=TAU/8, CX=450, CY=299, K=.68;
 const RADII=[0,101,179,254];
 const TINT={ wisp:'#a5e5bb', skate:'#9edbe6', shell:'#f1ba8c', crown:'#f9a078' };
-const artNames=['dial','beacon','wisp','skate','shell','crown','mark','beam','wind','bell','prism','fork','long','chime','coil','wick','anchor','ward','repair'];
+const artNames=['cover','water','dial','beacon','wisp','skate','shell','crown','mark','beam','wind','bell','prism','fork','long','chime','coil','wick','anchor','ward','repair'];
 const angle = lane => lane*STEP-Math.PI/2;
 function point(lane, distance) {
   const a=angle(lane);
@@ -23,7 +23,7 @@ function sector(ctx,lane,from,to,fill) {
 export async function loadArt() {
   const items=await Promise.all(artNames.map(async key => {
     const img=new Image();
-    img.src='assets/'+key+(key==='dial'?'.webp':'.png');
+    img.src='assets/'+key+(['cover','water','dial'].includes(key)?'.webp':'.png');
     await img.decode();
     return [key,img];
   }));
@@ -212,6 +212,13 @@ export class Chart {
     for(const e of this.effects){
       if(e.type!=='kill' && e.type!=='breach')continue;
       const p=e.type==='breach'?{x:CX,y:CY-22}:point(e.lane,RADII[e.ring]);
+      if(t<.68){
+        const radius=7+20*t;
+        ctx.globalAlpha=(1-t/.68)*.95;
+        ctx.beginPath();ctx.ellipse(p.x,p.y-17,radius,radius*.7,0,0,TAU);
+        ctx.strokeStyle='#253b3a';ctx.lineWidth=4.2;ctx.stroke();
+        ctx.strokeStyle='#ffe2a1';ctx.lineWidth=1.9;ctx.stroke();
+      }
       ctx.fillStyle=e.type==='breach'?'#ff967c':'#f9dfa5';ctx.globalAlpha=(1-t)*.93;
       for(let i=0;i<9;i++){
         const a=i*TAU/9+(e.id||0);

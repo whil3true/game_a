@@ -325,7 +325,7 @@ def dial():
 
 
 def sprites():
-    def model_image(name, fn, scale=1):
+    def model_image(name, fn):
         p=Paper((160,160))
         fn(p)
         p.finish().save(OUT/(name+".png"),optimize=True)

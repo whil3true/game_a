@@ -25,7 +25,7 @@ for(const name of [...publicFiles,...await files('src'),...await files('assets')
   }
 }
 function schema(v){
-  if(typeof v==='string')return 'text';
+  if(typeof v==='string'||typeof v==='function')return typeof v;
   if(Array.isArray(v))return v.map(schema);
   return Object.fromEntries(Object.keys(v).sort().map(k=>[k,schema(v[k])]));
 }

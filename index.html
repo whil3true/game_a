@@ -8,6 +8,22 @@
   <title>Tideglass</title>
   <link rel="icon" type="image/png" href="assets/mark.png">
   <link rel="stylesheet" href="style.css">
+  <script>
+    addEventListener('error', function (event) {
+      if (event.target.tagName !== 'SCRIPT') return;
+      var ru = navigator.language.startsWith('ru');
+      document.documentElement.lang = ru ? 'ru' : 'en';
+      var content = document.getElementById('front-content');
+      var copy = document.createElement('p');
+      copy.className = 'front-description';
+      copy.textContent = ru ? 'Не удалось открыть файлы игры. Полностью распакуйте архив и повторите загрузку.' : 'The game files could not be opened. Extract the entire archive and reload.';
+      var retry = document.createElement('button');
+      retry.className = 'primary front-actions';
+      retry.textContent = ru ? 'Загрузить снова' : 'Reload';
+      retry.onclick = function () { location.reload(); };
+      content.replaceChildren(copy, retry);
+    }, true);
+  </script>
   <link rel="preload" as="image" href="assets/cover.webp">
 </head>
 <body data-screen="menu">

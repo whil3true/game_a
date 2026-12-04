@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { keeper } from './balance.mjs';
+import { checkFallbacks, inspectSound } from './browser-checks.mjs';
 import { newRun, act, salvage } from '../src/rules.js';
 import { STORAGE_KEY } from '../src/storage.js';
 
@@ -180,6 +181,8 @@ async function smoke() {
   await button('new').click();assert.equal((await ledger()).run.turn,0);
   checkRequests();
   const report={browser:await browser.version(),url,validated:['RU/EN menu','volume, mute, motion and language persisted','pointer and keyboard targeting','bell, winding and echoes','pause and focus loss','new-game confirmation','resume on reload','salvage resume','complete victory','defeat and restart','three desktop sizes','corrupt-save recovery'],maxEnemies,tookBell,resourceCount:requests.size,completedImageReloads:cancelledImages.length,consoleErrors:errors};
+  report.audio=await inspectSound(browser,url);
+  report.fallbacks=await checkFallbacks(browser,url);
   await writeFile(path.join(output,'browser.json'),JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify(report));
 }
@@ -193,24 +196,28 @@ async function benchmark(){
     const deltas=[];
     const heapStart=performance.memory?.usedJSHeapSize??null;
     const nav=performance.getEntriesByType('navigation')[0];
+    await new Promise(resolve=>{
+      requestAnimationFrame(start=>{
+        let last=start;
+        function frame(time){
+          if(time>last)deltas.push(time-last);
+          last=time;
+          if(time-start>=60000)resolve();else requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      });
+    });
+    const heapEnd=performance.memory?.usedJSHeapSize??null;
+    // Query renderer identity after timing so creating this diagnostic WebGL context cannot stall the trace.
     const gl=document.createElement('canvas').getContext('webgl');
     const info=gl?.getExtension('WEBGL_debug_renderer_info');
     const renderer=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):null;
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    const start=performance.now();let last=start;
-    await new Promise(resolve=>{
-      function frame(t){
-        if(t>last) deltas.push(t-last);
-        last=t;
-        if(t-start>=60000)resolve();else requestAnimationFrame(frame);
-      }
-      requestAnimationFrame(frame);
-    });
     deltas.sort((a,b)=>a-b);
     const pct=p=>deltas[Math.min(deltas.length-1,Math.ceil(deltas.length*p)-1)];
     const total=deltas.reduce((n,v)=>n+v,0),round=n=>+n.toFixed(2);
     return {durationSeconds:round(total/1000),frames:deltas.length,meanFPS:round(deltas.length*1000/total),meanMs:round(total/deltas.length),
-      p95Ms:round(pct(.95)),p99Ms:round(pct(.99)),maxMs:round(deltas.at(-1)),heapStartBytes:heapStart,heapEndBytes:performance.memory?.usedJSHeapSize??null,
+      p95Ms:round(pct(.95)),p99Ms:round(pct(.99)),maxMs:round(deltas.at(-1)),heapStartBytes:heapStart,heapEndBytes:heapEnd,over50Ms:deltas.filter(ms=>ms>50).length,
       loadEventMs:round(nav.loadEventEnd-nav.startTime),renderer,viewport:[innerWidth,innerHeight],dpr:devicePixelRatio};
   });
   const start=Date.now();let actions=0,maxEnemies=0;

@@ -21,10 +21,9 @@ const button=(key,label,cls='secondary')=>'<button type="button" class="'+cls+'"
 const sep=' &nbsp;·&nbsp; ';
 
 function markup(node,html) {
-  if(node.dataset.rendered===undefined || node.lastMarkup!==html){
+  if(node.lastMarkup!==html){
     node.innerHTML=html;
     node.lastMarkup=html;
-    node.dataset.rendered='';
   }
 }
 
@@ -64,7 +63,7 @@ function command(key,hint,short,disabled=false) {
 }
 function logLine() {
   const x=t(),s=lastAction;
-  if(!s)return run().turn ? x.turn+' '+run().turn+sep+x.auto : x.logStart;
+  if(!s)return run().turn ? x.turn+' '+run().turn+' · '+x.auto : x.logStart;
   const first=s.key==='beam'?x.logBeam+' '+(s.lane+1):s.key==='wind'?x.logWind:x.logBell;
   const details=[];
   if(s.key==='beam')details.push(s.events.some(e=>e.type==='hit'&&e.source==='beam')?x.hit:x.miss);
@@ -73,6 +72,7 @@ function logLine() {
   if(kills)details.push(x.dispersed+' '+kills);
   if(damage)details.push(x.damage+' '+damage);
   else if(s.events.some(e=>e.type==='tide'))details.push(x.tide);
+  if(run().watch===0 && run().turn===1 && run().echo!==null)details.push(x.echoTip(run().echo+1));
   return [first,...details].join(' · ');
 }
 function showAim(lane) {
@@ -255,7 +255,7 @@ document.addEventListener('change',event=>{
   sound.unlock();sound.level();sound.effect('ui');persist();
   if(event.target.id==='mute')drawPanel('mute');
 });
-$('panel').addEventListener('cancel',e=>{e.preventDefault();back();});
+$('panel').addEventListener('cancel',e=>{e.preventDefault();sound.unlock();back();});
 document.addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
   if(panels.length)return;

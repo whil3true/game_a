@@ -1,5 +1,5 @@
 # Progress
 
-The campaign, bilingual interface, seeded three-dimensional raster art, synthesized score, input, local saves, reduced-motion mode and static assembly are implemented. The nine rules and storage tests pass. Distribution inspection verifies 21 raster resources, local paths and matching language keys.
+The four-watch campaign and all release features are implemented. Eleven local unit tests pass. The previous push and draft PR passed GitHub verification for the static archive, with the feature deployment skipped. An independent visual review covered the two menus, dial, Crown, salvage, pause, endings, compact layout and impact sequence. The final candidate adds tested failure messages, a stronger impact ring, score fades and isolated frame sampling.
 
-The deterministic 200-chart simulation completed for each policy. The one-action lookahead won 200 runs, occasional misfires won 172 and winding alone lost all 200. Browser, visual and performance verification are in progress.
+Working branch feature/initial-game-development. Draft PR 1 targets dev. Recheck the latest GitHub evidence before updating the RC manifest.

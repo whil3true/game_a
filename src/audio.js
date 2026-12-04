@@ -8,6 +8,7 @@ export class Sound {
     this.timer = null;
     this.failed = false;
     this.suspended = false;
+    this.scoreVoices = new Set();
   }
   unlock() {
     try {
@@ -29,7 +30,7 @@ export class Sound {
     const gain = this.settings.muted || this.suspended ? 0 : (this.settings.volume/100) ** 1.5 * .52;
     this.master.gain.setTargetAtTime(gain, this.ctx.currentTime, .035);
   }
-  tone(hz, duration, level, delay = 0, wave = 'sine', slide = 1) {
+  tone(hz, duration, level, delay = 0, wave = 'sine', slide = 1, score = false) {
     if (!this.ctx || this.suspended || this.settings.muted || this.settings.volume === 0) return;
     const t = this.ctx.currentTime + delay;
     const voice = this.ctx.createOscillator(), envelope = this.ctx.createGain();
@@ -40,7 +41,9 @@ export class Sound {
     envelope.gain.exponentialRampToValueAtTime(level,t+Math.min(.06,duration*.18));
     envelope.gain.exponentialRampToValueAtTime(.0001,t+duration);
     voice.connect(envelope).connect(this.master);
-    voice.onended = () => { voice.disconnect(); envelope.disconnect(); };
+    const note = {voice,envelope};
+    if (score) this.scoreVoices.add(note);
+    voice.onended = () => { this.scoreVoices.delete(note); voice.disconnect(); envelope.disconnect(); };
     voice.start(t); voice.stop(t+duration+.01);
   }
   effect(key) {
@@ -59,13 +62,24 @@ export class Sound {
     if (this.playing === on) return;
     this.playing = on;
     clearInterval(this.timer);
-    if (!on) return;
+    if (!on) {
+      if (this.ctx) {
+        const now = this.ctx.currentTime;
+        for (const {voice,envelope} of this.scoreVoices) {
+          envelope.gain.cancelAndHoldAtTime(now);
+          envelope.gain.setTargetAtTime(.0001,now,.012);
+          voice.stop(now+.065);
+        }
+        this.scoreVoices.clear();
+      }
+      return;
+    }
     const tick = () => {
       const notes=[146.83,220,261.63,196,174.61,220,130.81,196];
       const i=this.note++ % notes.length;
-      this.tone(notes[i],1.9,.072,0,'sine');
-      if (i%2===0) this.tone(i<4?73.42:65.41,3.8,.11);
-      if (i===3 || i===7) this.tone(notes[i]*2,1.3,.047,.45);
+      this.tone(notes[i],1.9,.072,0,'sine',1,true);
+      if (i%2===0) this.tone(i<4?73.42:65.41,3.8,.11,0,'sine',1,true);
+      if (i===3 || i===7) this.tone(notes[i]*2,1.3,.047,.45,'sine',1,true);
     };
     tick(); this.timer=setInterval(tick,2200);
   }
