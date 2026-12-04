@@ -159,6 +159,7 @@ export function act(run, action, lane = null) {
 
 export function salvage(run, choice) {
   if (run.phase !== 'salvage' || (choice !== 'repair' && !run.offers.includes(choice))) return false;
+  if (choice === 'repair' && run.hull === MAX_HULL && run.charge === MAX_CHARGE) return false;
   if (choice === 'repair') {
     run.hull = Math.min(MAX_HULL, run.hull + 3);
     run.charge = Math.min(MAX_CHARGE, run.charge + 1);

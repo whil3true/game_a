@@ -1,4 +1,4 @@
-import { KINDS, nextLane, nextTide } from './rules.js';
+import { KINDS, nextLane, targets } from './rules.js';
 
 const TAU=Math.PI*2, STEP=TAU/8, CX=450, CY=299, K=.68;
 const RADII=[0,101,179,254];
@@ -95,11 +95,24 @@ export class Chart {
     for(const enemy of run.enemies) {
       if(enemy.ring===1)sector(ctx,enemy.lane,64,143,'rgba(205,105,73,0.24)');
     }
-    if(this.hover!==null)sector(ctx,this.hover,60,325,'rgba(235,211,144,0.15)');
+    if(this.hover!==null){
+      sector(ctx,this.hover,61,326,'rgba(249,202,115,0.21)');
+      for(const side of [-.49,.49]){
+        const a=angle(this.hover)+STEP*side;
+        line(ctx,CX+Math.cos(a)*62,CY+Math.sin(a)*62*K,CX+Math.cos(a)*326,CY+Math.sin(a)*326*K,'#f5cb80',2.2);
+      }
+      const target=targets(run,this.hover)[0];
+      if(target){
+        const p=point(this.hover,RADII[target.ring]);
+        ctx.strokeStyle='#ffe2a1';ctx.lineWidth=2.2;
+        ctx.beginPath();ctx.ellipse(p.x,p.y+2,29,13,0,0,TAU);ctx.stroke();
+      }
+    }
     if(run.echo!==null) {
       sector(ctx,run.echo,60,325,'rgba(115,210,198,0.15)');
       const a=point(run.echo,63), b=point(run.echo,283);
-      ctx.setLineDash([6,7]);line(ctx,a.x,a.y,b.x,b.y,'#9bcec1',1.8);ctx.setLineDash([]);
+      line(ctx,a.x,a.y,b.x,b.y,'rgba(143,222,204,.33)',5);
+      line(ctx,a.x,a.y,b.x,b.y,'#abdfce',1.4);
     }
     // A dotted route and a chevron show the next ring and direction even in reduced motion.
     for(const enemy of run.enemies) {
@@ -107,17 +120,20 @@ export class Chart {
       const dest=point(nextLane(enemy),enemy.ring===1?52:RADII[enemy.ring-1]);
       const warn=enemy.ring===1;
       const col=warn?'#f3a78a':TINT[enemy.kind];
-      ctx.globalAlpha=warn?.85:.58;
-      ctx.setLineDash([2.5,6]);line(ctx,p.x,p.y,dest.x,dest.y,col,2);ctx.setLineDash([]);
+      ctx.globalAlpha=warn?.94:.78;
+      ctx.setLineDash([2.5,5]);line(ctx,p.x,p.y,dest.x,dest.y,col,2);ctx.setLineDash([]);
       const dir=Math.atan2(dest.y-p.y,dest.x-p.x);
-      ctx.beginPath();ctx.moveTo(dest.x-7*Math.cos(dir-.47),dest.y-7*Math.sin(dir-.47));ctx.lineTo(dest.x,dest.y);
-      ctx.lineTo(dest.x-7*Math.cos(dir+.47),dest.y-7*Math.sin(dir+.47));ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(dest.x-10*Math.cos(dir-.47),dest.y-10*Math.sin(dir-.47));ctx.lineTo(dest.x,dest.y);
+      ctx.lineTo(dest.x-10*Math.cos(dir+.47),dest.y-10*Math.sin(dir+.47));ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke();
     }
     ctx.globalAlpha=1;
     for(let i=0;i<8;i++){
       const p=point(i,305), sel=i===this.hover, echo=i===run.echo;
-      ctx.fillStyle=sel?'#edcb89':echo?'#aadacb':'#d7cba8';
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(sel?'bold ':'')+'23px Georgia, serif';
+      ctx.fillStyle=sel?'#debe82':'#263e3c';
+      ctx.beginPath();ctx.ellipse(p.x,p.y,15.5,13,0,0,TAU);ctx.fill();
+      ctx.strokeStyle=sel?'#ffe6ad':echo?'#a1dac9':'#a39570';ctx.lineWidth=sel?2:1.15;ctx.stroke();
+      ctx.fillStyle=sel?'#203437':echo?'#b8f1dc':'#f0dfb8';
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 23px Georgia, serif';
       ctx.fillText(String(i+1),p.x,p.y);
       if(echo){
         ctx.beginPath();ctx.ellipse(p.x,p.y+15,4,2.1,0,0,TAU);ctx.fill();
@@ -150,7 +166,7 @@ export class Chart {
   drawActor(ctx,o,time,age) {
     const lamp=o.kind==='beacon';
     const large=o.kind==='crown';
-    const size=lamp?108:large?142:o.kind==='skate'?118:110;
+    const size=lamp?108:large?179:o.kind==='skate'?118:110;
     const bob=this.reduced||lamp?0:Math.sin(time*.002+o.id*1.7)*1.8;
     ctx.fillStyle='rgba(8,24,28,.46)';
     ctx.beginPath();ctx.ellipse(o.x,o.y+3,lamp?25:large?29:19,lamp?10:7,0,0,TAU);ctx.fill();
@@ -161,9 +177,10 @@ export class Chart {
       gl.addColorStop(0,'rgba(255,224,145,.65)');gl.addColorStop(1,'rgba(254,201,101,0)');
       ctx.fillStyle=gl;ctx.fillRect(o.x-20,o.y-75,40,40);return;
     }
-    const hp=KINDS[o.kind].hp, width=large?47:Math.max(19,hp*7);
+    const hp=KINDS[o.kind].hp, width=large?60:Math.max(22,hp*7.5);
     const top=o.y+7;
-    ctx.fillStyle='#192e32';ctx.fillRect(o.x-width/2-2,top-2,width+4,7);
+    if(large){ctx.fillStyle='#e7bb76';ctx.fillRect(o.x-width/2-3,top-3,width+6,10);}
+    ctx.fillStyle='#13292d';ctx.fillRect(o.x-width/2-2,top-2,width+4,large?8:7);
     ctx.fillStyle='#60706a';ctx.fillRect(o.x-width/2,top,width,3);
     ctx.fillStyle=TINT[o.kind];ctx.fillRect(o.x-width/2,top,width*o.hp/hp,3);
     if(!large){

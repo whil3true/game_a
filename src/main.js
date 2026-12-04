@@ -20,6 +20,14 @@ const icon=(name,cls='')=>'<img alt="" class="'+cls+'" src="assets/'+name+'.png"
 const button=(key,label,cls='secondary')=>'<button type="button" class="'+cls+'" data-action="'+key+'">'+label+'</button>';
 const sep=' &nbsp;·&nbsp; ';
 
+function markup(node,html) {
+  if(node.dataset.rendered===undefined || node.lastMarkup!==html){
+    node.innerHTML=html;
+    node.lastMarkup=html;
+    node.dataset.rendered='';
+  }
+}
+
 function persist() {
   if(!saveLedger(storage,ledger)) warning='noStore';
   updateNotice();
@@ -35,8 +43,8 @@ function language() {
 }
 function front() {
   const x=t(), saved=activeSave(), rec=ledger.record;
-  $('front-nav').innerHTML=icon('mark','front-stamp')+'<div class="nav-links">'+
-    button('language',settings.lang==='ru'?'English':'Русский','nav-btn')+button('settings',x.settings,'nav-btn')+'</div>';
+  markup($('front-nav'),icon('mark','front-stamp')+'<div class="nav-links">'+
+    button('language',settings.lang==='ru'?'English':'Русский','nav-btn')+button('settings',x.settings,'nav-btn')+'</div>');
   const title=settings.lang==='ru'?'<span>Приливное</span><span>стекло</span>':x.title;
   let actions=ready?button(saved?'continue':'new',saved?x.resume:x.newGame,'primary')+button('guide',x.guide,'secondary'):'';
   if(saved&&ready)actions+=button('new',x.confirm,'text-btn');
@@ -83,25 +91,35 @@ function showAim(lane) {
 }
 function gameUI() {
   const r=run(),x=t(), w=r.watch;
-  $('mast').innerHTML='<div class="brand">'+icon('mark')+'<span>'+x.title+'</span></div><div class="track" aria-label="'+x.watch+' '+(w+1)+'/4">'+
+  markup($('mast'),'<div class="brand">'+icon('mark')+'<span>'+x.title+'</span></div><div class="track" aria-label="'+x.watch+' '+(w+1)+'/4">'+
     roman.map((s,i)=>'<span class="'+(i===w?'here':i<w?'past':'')+'">'+s+'</span>').join('')+'</div><div class="mast-tools">'+
-    button('guide',x.rules,'small-btn')+button('pause',x.pause+' <kbd>Esc</kbd>','small-btn')+'</div>';
+    button('guide',x.rules,'small-btn')+button('pause',x.pause+' <kbd>Esc</kbd>','small-btn')+'</div>');
   const n=nextTide(r);
-  $('chart-top').innerHTML='<strong id="turn-label">'+x.turn+' '+(r.turn+1)+'</strong><span class="tide-chip">'+x.tideIn+' '+n+' '+x.beats[n===1?0:1]+
+  const crown=r.enemies.find(e=>e.kind==='crown');
+  const boss=crown?'<div class="boss-gauge"><span>'+x.kinds.crown[0]+' <b>'+crown.hp+' / '+KINDS.crown.hp+'</b></span><i><em style="width:'+100*crown.hp/KINDS.crown.hp+'%"></em></i></div>':'';
+  $('chart-top').innerHTML='<strong id="turn-label">'+x.turn+' '+(r.turn+1)+'</strong>'+boss+'<span class="tide-chip">'+x.tideIn+' '+n+' '+x.beats[n===1?0:1]+
     ' <i class="lit"></i><i class="'+(n===2?'lit':'')+'"></i></span>';
-  $('aim-strip').innerHTML='<div class="bearings" role="group" aria-label="'+x.aim+'">'+Array.from({length:8},(_,i)=>{
-    const occupied=targets(r,i).length;
-    return '<button class="bearing '+(occupied?'occupied ':'')+(r.echo===i?'echo':'')+'" data-lane="'+i+'" aria-label="'+x.beam+' · '+x.bearing+' '+(i+1)+'">'+(i+1)+'</button>';
-  }).join('')+'</div><div class="aim-note" id="aim-note"></div>';
+  markup($('aim-strip'),'<div class="bearings" role="group" aria-label="'+x.aim+'">'+Array.from({length:8},(_,i)=>
+    '<button class="bearing" data-lane="'+i+'" aria-label="'+x.beam+' · '+x.bearing+' '+(i+1)+'">'+(i+1)+'</button>'
+  ).join('')+'</div><div class="aim-note" id="aim-note"></div>');
+  for(const key of $('aim-strip').querySelectorAll('[data-lane]')){
+    const lane=Number(key.dataset.lane);
+    key.classList.toggle('occupied',targets(r,lane).length>0);
+    key.classList.toggle('echo',r.echo===lane);
+  }
   showAim(currentLane);
-  $('console').innerHTML='<p class="overline">'+x.watch+' '+roman[w]+' / IV</p><h1 class="watch-name">'+x.watches[w]+'</h1>'+
-    '<div class="meters">'+meter(x.integrity,r.hull,MAX_HULL,r.hull<=2?'danger':'')+meter(x.charge,r.charge,MAX_CHARGE,'charge')+'</div>'+
-    '<div class="readings"><span>'+x.echo+' &nbsp;<b>'+(r.echo===null?x.quiet:r.echo+1)+'</b></span><span>'+x.fleet+' &nbsp;<b>'+r.wave+' / '+fleetCount(r)+'</b></span></div>'+
+  markup($('console'),'<p class="overline">'+x.watch+' '+roman[w]+' / IV</p><h1 class="watch-name">'+x.watches[w]+'</h1>'+
+    '<div id="meters" class="meters"></div><div class="readings"><span>'+x.echo+' &nbsp;<b id="echo-value"></b></span><span>'+x.fleet+' &nbsp;<b id="fleet-value"></b></span></div>'+
     '<span class="section-label">'+x.controls+'</span>'+
     command('wind',r.relics.includes('coil')?x.coilHint:x.windHint,'W')+
-    command('bell',r.relics.includes('anchor')?x.deepBellHint:x.bellHint,x.space,r.charge<3)+
+    command('bell',r.relics.includes('anchor')?x.deepBellHint:x.bellHint,x.space)+
     '<button class="rig" data-action="rig"><span>'+x.rig+'</span><span>'+(r.relics.length?r.relics.map(k=>icon(k)).join(''):x.bare)+'</span></button>'+
-    '<span class="section-label">'+x.log+'</span><p class="journal" role="status">'+logLine()+'</p>';
+    '<span class="section-label">'+x.log+'</span><p class="journal" id="log-line" role="status"></p>');
+  $('meters').innerHTML=meter(x.integrity,r.hull,MAX_HULL,r.hull<=2?'danger':'')+meter(x.charge,r.charge,MAX_CHARGE,'charge');
+  $('echo-value').textContent=r.echo===null?x.quiet:r.echo+1;
+  $('fleet-value').textContent=r.wave+' / '+fleetCount(r);
+  $('console').querySelector('[data-action="bell"]').disabled=r.charge<3;
+  $('log-line').textContent=logLine();
   $('game-foot').innerHTML='<span>'+x.aim+' &nbsp; 1–8</span><span>'+x.seed+' &nbsp; '+r.seed.toString(16).padStart(8,'0').toUpperCase()+'</span>';
   updateNotice();
 }
@@ -124,12 +142,13 @@ function panelBody(type) {
     x.guideSteps.map(a=>'<article><h3>'+a[0]+'</h3><p>'+a[1]+'</p></article>').join('')+'</div><h3 class="field-title">'+x.field+'</h3><div class="field-list">'+
     Object.entries(x.kinds).map(([k,a])=>'<div class="creature-entry">'+icon(k)+'<span><b>'+a[0]+'</b><small>'+a[1]+'</small></span></div>').join('')+
     '</div><p class="salvage-note">'+x.salvageGuide+'</p><div class="dialog-actions">'+button('back',x.back,'primary')+'</div>';
-  if(type==='pause')return titlebar(x.paused,x.watch+' '+roman[r.watch])+'<p class="dialog-copy">'+(warning==='noStore'?x.noStore:x.pauseText)+'</p><div class="dialog-actions">'+
+  if(type==='pause')return titlebar(x.paused,x.watch+' '+roman[r.watch])+'<p class="dialog-copy">'+(warning==='noStore'?x.noStore:x.pauseText)+'</p><div class="dialog-actions pause-actions">'+
     button('back',x.resumeBtn,'primary')+button('settings',x.settings)+button('menu',x.menu)+'</div>';
   if(type==='replace')return titlebar(x.replace)+'<p class="dialog-copy">'+x.replaceText+'</p><div class="dialog-actions">'+button('start',x.confirm,'primary')+button('back',x.back)+'</div>';
-  if(type==='salvage')return titlebar(x.salvageHeading,x.salvage,false)+'<p class="dialog-copy">'+x.salvageText+'</p><div class="salvage-cards">'+
-    [...r.offers,'repair'].map(k=>{const [n,d]=k==='repair'?[x.repair,x.repairDesc]:x.relics[k];
-      return '<button class="loot-card" data-choice="'+k+'">'+icon(k)+'<strong>'+n+'</strong><small>'+d+'</small></button>';}).join('')+
+  if(type==='salvage')return titlebar(x.salvageHeading,x.salvage,false)+'<p class="dialog-copy">'+x.salvageText+'</p><p class="salvage-reserves">'+x.integrity+' '+r.hull+'/'+MAX_HULL+sep+x.charge+' '+r.charge+'/'+MAX_CHARGE+'</p><div class="salvage-cards">'+
+    [...r.offers,'repair'].map(k=>{const full=r.hull===MAX_HULL&&r.charge===MAX_CHARGE;
+      const [n,d]=k==='repair'?[x.repair,full?x.fullRepair:x.repairGain(Math.min(3,MAX_HULL-r.hull),Math.min(1,MAX_CHARGE-r.charge))]:x.relics[k];
+      return '<button class="loot-card" data-choice="'+k+'"'+(k==='repair'&&full?' disabled':'')+'>'+icon(k)+'<strong>'+n+'</strong><small>'+d+'</small></button>';}).join('')+
     '</div><div class="dialog-actions">'+button('menu',x.menu,'text-btn')+'</div>';
   if(type==='ending') {
     const win=r.phase==='won';
@@ -170,14 +189,14 @@ function setLanguage(lang) {
 function toMenu() {
   screen='menu';panels=[];currentLane=null;lastAction=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.dataset.screen='menu';
-  chart?.setRun(null);front();drawPanel();
+  if(chart)chart.hover=null;chart?.setRun(null);front();drawPanel();
   $('front-content').querySelector('.primary')?.focus({preventScroll:true});
 }
 function toGame() {
   screen='game';panels=[];lastAction=null;currentLane=null;lastInput=-Infinity;
   $('menu').hidden=true;$('game').hidden=false;document.body.dataset.screen='game';
   if(run().phase==='salvage')panels=['salvage'];
-  gameUI();chart.setRun(run());chart.resize();drawPanel();
+  chart.hover=null;gameUI();chart.setRun(run());chart.resize();drawPanel();
 }
 function start() {
   const seed=crypto.getRandomValues(new Uint32Array(1))[0];
@@ -189,7 +208,7 @@ function take(key,lane=null) {
   if(screen!=='game'||panels.length||!chart||performance.now()-lastInput<115)return;
   const r=run(),events=act(r,key,lane);
   if(!events)return;
-  lastInput=performance.now();lastAction={key,lane,events};currentLane=lane;
+  lastInput=performance.now();lastAction={key,lane,events};currentLane=lane;chart.hover=lane;
   if(events.some(e=>e.type==='echo'))sound.effect('echo');
   if(events.some(e=>e.type===key))sound.effect(key);
   if(events.some(e=>e.type==='breach'&&e.amount))sound.effect('breach');
@@ -245,7 +264,6 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.key==='Escape'||e.code==='KeyH'){e.preventDefault();openPanel(e.key==='Escape'?'pause':'guide');return;}
-  if(e.code==='Space'&&document.activeElement?.matches('button:focus-visible'))return;
   const digit=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);
   if(digit||e.code==='KeyW'||e.code==='Space'){
     e.preventDefault();sound.unlock();take(digit?'beam':e.code==='KeyW'?'wind':'bell',digit?Number(digit[1])-1:null);
@@ -257,7 +275,13 @@ function suspend() {
 }
 window.addEventListener('blur',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
-document.addEventListener('focusin',e=>{if(e.target.dataset?.lane!==undefined)showAim(Number(e.target.dataset.lane));});
+function previewKey(event) {
+  if(event.target.dataset?.lane===undefined || !chart)return;
+  const lane=Number(event.target.dataset.lane);
+  chart.hover=lane;showAim(lane);chart.invalidate();
+}
+document.addEventListener('focusin',previewKey);
+$('aim-strip').addEventListener('pointerover',previewKey);
 
 language();front();
 async function boot() {

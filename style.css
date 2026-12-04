@@ -160,3 +160,23 @@ noscript { position: fixed; inset: 30% 20% auto; padding: 20px; background: var(
   .order { gap: 4px; grid-template-columns: 36px 1fr auto; }
   .order img { width: 36px; height: 36px; }
 }
+.boss-gauge { min-width: 118px; max-width: 37%; color: #ffe0aa; font-size: .84rem; }
+.boss-gauge span { display: flex; justify-content: space-between; gap: 12px; }
+.boss-gauge b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.boss-gauge i { display: block; height: 5px; background: #1d383b; border: 1px solid #ae9b72; margin-top: 3px; }
+.boss-gauge em { display: block; height: 100%; background: #e89c77; }
+.pause-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.pause-actions .primary { grid-column: 1 / -1; }
+.salvage-reserves { display: inline-block; margin-top: 10px; font-size: .9rem; color: var(--gold); }
+.loot-card:disabled { background: #203639; border-color: #68796d; }
+.loot-card:disabled strong,.loot-card:disabled small { color: #b6c4b8; }
+.loot-card:disabled img { opacity: .63; }
+.journal { color: #e2e8d8; }
+@media (max-width: 1150px) {
+  .order { grid-template-columns: 32px 1fr auto; grid-template-areas: 'icon title key' 'desc desc desc'; gap: 0 7px; padding: 5px 10px 8px; }
+  .order > span { display: contents; }
+  .order img { grid-area: icon; width: 31px; height: 31px; }
+  .order strong { grid-area: title; font-size: 1.05rem; }
+  .order kbd { grid-area: key; }
+  .order small { grid-area: desc; color: #d3ded2; }
+}

@@ -98,3 +98,25 @@ test('96 complete seeded expeditions terminate, survive serialization and reward
   }
   assert.ok(wins>=70);
 });
+
+test('charged lens, deep bell, spring and clapper use the current loadout and respect caps', () => {
+  const run=newRun(19);
+  setEnemies(run,[['shell',1,3],['shell',6,3]]);
+  run.relics=['prism','chime','anchor','coil'];run.charge=3;
+  act(run,'beam',1);
+  assert.equal(run.enemies[0].hp,1);
+  act(run,'bell');
+  assert.equal(run.enemies.find(e=>e.id===2).hp,2);
+  assert.equal(run.charge,1);
+  act(run,'wind');assert.equal(run.charge,4);
+  act(run,'wind');assert.equal(run.charge,5);
+});
+
+test('salvage cannot discard a choice for a repair which would restore nothing', () => {
+  const run=newRun(22);
+  run.phase='salvage';run.wave=fleetCount(run);run.enemies=[];run.offers=['coil','long'];run.charge=5;
+  assert.ok(validRun(run));
+  assert.equal(salvage(run,'repair'),false);
+  assert.ok(salvage(run,'coil'));
+  assert.ok(validRun(run));
+});

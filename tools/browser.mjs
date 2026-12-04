@@ -14,19 +14,27 @@ const output=path.resolve(process.env.QA_OUTPUT||'artifacts/qa');
 await mkdir(output,{recursive:true});
 const chromiumPath=process.env.CHROMIUM_PATH||(!process.env.CI && existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined);
 const browser=await chromium.launch({executablePath:chromiumPath,headless:true,args:['--enable-precise-memory-info']});
-const errors=[],requests=new Set();
+const errors=[],cancelledImages=[],requests=new Set(),successful=new Set();
 let context,page;
 const capture=async name=>{await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled'});};
 const button=key=>page.locator('button[data-action="'+key+'"]:visible').first();
 const ledger=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),STORAGE_KEY);
 const ready=()=>page.locator('#front-content .primary').waitFor();
+async function reload(){
+  await page.waitForLoadState('networkidle');
+  await page.reload();await ready();
+}
 const press=async(key)=>{await page.keyboard.press(key);await page.waitForTimeout(140);};
 const fit=async r=>{const key=r.hull<=4?'repair':r.offers[0];await page.locator('[data-choice="'+key+'"]').click();};
 const attach=p=>{
   p.on('pageerror',e=>errors.push(e.message));
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  p.on('requestfailed',req=>errors.push(req.url()+' '+req.failure()?.errorText));
-  p.on('response',resp=>{requests.add(resp.url());if(resp.status()>=400)errors.push(resp.status()+' '+resp.url());});
+  p.on('requestfailed',req=>{
+    const reason=req.failure()?.errorText;
+    if(reason==='net::ERR_ABORTED' && req.resourceType()==='image')cancelledImages.push(req.url());
+    else errors.push(req.url()+' '+reason);
+  });
+  p.on('response',resp=>{requests.add(resp.url());if(resp.status()>=400)errors.push(resp.status()+' '+resp.url());else successful.add(resp.url());});
 };
 async function fresh(lang='ru-RU', width=1366,height=768) {
   await context?.close();
@@ -37,7 +45,7 @@ async function fresh(lang='ru-RU', width=1366,height=768) {
 async function fixture(r,language='ru'){
   const l={version:1,settings:{lang:language,volume:52,muted:false,reduced:false},record:{voyages:1,wins:0,best:r.watch+1},run:r};
   await page.evaluate(([k,v])=>localStorage.setItem(k,JSON.stringify(v)),[STORAGE_KEY,l]);
-  await page.reload();await ready();await button('continue').click();
+  await reload();await button('continue').click();
 }
 function atWatch(seed,watch){
   const r=newRun(seed);
@@ -57,6 +65,7 @@ async function anAction(r){
 function checkRequests() {
   const base=new URL('./',url);
   for(const entry of requests)assert.ok(entry.startsWith(base.href),'Unexpected external or root-relative request '+entry);
+  for(const entry of cancelledImages)assert.ok(successful.has(entry),'Image was cancelled and never loaded '+entry);
   assert.deepEqual(errors,[]);
 }
 
@@ -70,7 +79,7 @@ async function smoke() {
   await page.locator('#mute').check();
   await page.locator('#motion').selectOption('reduced');
   await press('Escape');
-  await page.reload();await ready();
+  await reload();
   assert.deepEqual((await ledger()).settings,{lang:'en',volume:32,muted:true,reduced:true});
   await capture('02-menu-en');
   await button('guide').click();
@@ -97,7 +106,7 @@ async function smoke() {
   await button('new').click();
   assert.equal(await page.locator('dialog').getAttribute('data-panel'),'replace');
   await press('Escape');
-  await page.reload();await ready();
+  await reload();
   await button('continue').click();
   assert.deepEqual((await ledger()).run,r);
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
@@ -112,10 +121,16 @@ async function smoke() {
   await page.waitForTimeout(160);
   await button('wind').click();await page.waitForTimeout(160);
   assert.equal(await button('bell').isDisabled(),false);
-  await button('bell').click();
+  await press('Space');
   assert.equal((await ledger()).run.echo,null);
   await button('rig').click();await press('Escape');
   const start=newRun(139018);
+  await fixture(start);
+  // Capture an actual short sequence in the live renderer with the same chart each run.
+  await page.waitForTimeout(580);await capture('motion-0');
+  await page.keyboard.press(String(start.enemies[0].lane+1));
+  await capture('motion-1');await page.waitForTimeout(90);await capture('motion-2');
+  await page.waitForTimeout(245);await capture('motion-3');await page.waitForTimeout(260);await capture('motion-4');
   await fixture(start);
   let savedReward=false, tookBell=false, maxEnemies=0;
   let previous=-1, guard=0;
@@ -128,7 +143,7 @@ async function smoke() {
     if(r.phase==='salvage'){
       if(!savedReward){
         await capture('05-salvage');const before=structuredClone(r);
-        await button('menu').click();await page.reload();await ready();await button('continue').click();
+        await button('menu').click();await reload();await button('continue').click();
         assert.deepEqual((await ledger()).run,before);savedReward=true;
       }
       await fit(r);previous=-1;continue;
@@ -160,11 +175,11 @@ async function smoke() {
     if(w===1024)await capture('09-compact');
     await press('Escape');await button('menu').click();
   }
-  await page.evaluate(k=>localStorage.setItem(k,'{broken'),STORAGE_KEY);await page.reload();await ready();
+  await page.evaluate(k=>localStorage.setItem(k,'{broken'),STORAGE_KEY);await reload();
   assert.ok(await page.locator('#notice').isVisible());
   await button('new').click();assert.equal((await ledger()).run.turn,0);
   checkRequests();
-  const report={browser:await browser.version(),url,validated:['RU/EN menu','volume, mute, motion and language persisted','pointer and keyboard targeting','bell, winding and echoes','pause and focus loss','new-game confirmation','resume on reload','salvage resume','complete victory','defeat and restart','three desktop sizes','corrupt-save recovery'],maxEnemies,tookBell,resourceCount:requests.size,consoleErrors:errors};
+  const report={browser:await browser.version(),url,validated:['RU/EN menu','volume, mute, motion and language persisted','pointer and keyboard targeting','bell, winding and echoes','pause and focus loss','new-game confirmation','resume on reload','salvage resume','complete victory','defeat and restart','three desktop sizes','corrupt-save recovery'],maxEnemies,tookBell,resourceCount:requests.size,completedImageReloads:cancelledImages.length,consoleErrors:errors};
   await writeFile(path.join(output,'browser.json'),JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify(report));
 }
