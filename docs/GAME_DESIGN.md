@@ -17,3 +17,5 @@ Copper Shoals introduces staggered arrivals. The Glass Narrows adds mixed groups
 After each of the first three watches choose one of two unowned relics or mend the tower. The repair card shows its actual gain at the current caps. Options include an echo that pierces an entire bearing, a second echo on the clockwise neighbor, a charge-dependent beam, a stronger bell, a bell reaching the third ring, faster winding, an echo that restores integrity, and protection from the first breach. Installed relics persist through the expedition. Health and charge carry between watches. The logbook records expeditions started, highest watch reached and victories.
 
 Coastal low-poly silhouettes, copper instrument markings, a warm beam and a cool echo separate terrain from commands. All meaningful actions are available with a keyboard or mouse. The handbook explains species, tide timing and damage in Russian and English.
+
+From either ending, replaying the chart restores its original seed and starting loadout. Starting a new expedition draws a fresh seed. This allows planning a different route through an already familiar encounter.

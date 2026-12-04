@@ -131,7 +131,7 @@ function settingsPanel(x) {
   const selected=(a,b)=>a===b?' selected':'';
   return titlebar(x.settings)+'<label class="settings-row">'+x.language+'<select id="lang-setting"><option value="ru"'+selected(settings.lang,'ru')+'>Русский</option><option value="en"'+selected(settings.lang,'en')+'>English</option></select></label>'+
     '<label class="settings-row"><span>'+x.volume+' <output id="vol">'+settings.volume+'%</output></span><input id="volume" type="range" min="0" max="100" value="'+settings.volume+'"></label>'+
-    '<label class="settings-row">'+(settings.muted?x.unmute:x.mute)+' <input id="mute" type="checkbox" '+(settings.muted?'checked':'')+'></label>'+
+    '<label class="settings-row">'+x.mute+' <input id="mute" type="checkbox" '+(settings.muted?'checked':'')+'></label>'+
     '<label class="settings-row">'+x.motion+'<select id="motion"><option value="full"'+selected(settings.reduced,false)+'>'+x.full+'</option><option value="reduced"'+selected(settings.reduced,true)+'>'+x.reduced+'</option></select></label>'+
     (sound.failed?'<p class="dialog-copy">'+x.soundUnavailable+'</p>':'');
 }
@@ -154,7 +154,7 @@ function panelBody(type) {
     const win=r.phase==='won';
     return titlebar(win?x.won:x.lost,x.title,false)+'<p class="dialog-copy">'+(win?x.wonText:x.lostText)+'</p><div class="end-stats">'+
       [[x.watch,roman[r.watch]],[x.runTurns,r.beats],[x.runKills,r.kills]].map(([k,v])=>'<span>'+k+'<strong>'+v+'</strong></span>').join('')+
-      '</div><div class="dialog-actions">'+button('start',x.again,'primary')+button('menu',x.menu)+'</div>';
+      '</div><div class="dialog-actions pause-actions">'+button('start',x.again,'primary')+button('replay',x.replay)+button('menu',x.menu)+'</div>';
   }
   if(type==='rig')return titlebar(x.rig)+'<div class="fitting-list">'+(r.relics.length?r.relics.map(k=>'<article>'+icon(k)+'<span><strong>'+x.relics[k][0]+
     '</strong>'+x.relics[k][1]+'</span></article>').join(''):'<article>'+icon('beam')+'<span><strong>'+x.bare+'</strong>'+x.guideSteps[0][1]+'</span></article>')+'</div>';
@@ -198,8 +198,7 @@ function toGame() {
   if(run().phase==='salvage')panels=['salvage'];
   chart.hover=null;gameUI();chart.setRun(run());chart.resize();drawPanel();
 }
-function start() {
-  const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+function start(seed=crypto.getRandomValues(new Uint32Array(1))[0]) {
   ledger.run=newRun(seed);ledger.record.voyages++;ledger.record.best=Math.max(1,ledger.record.best);
   if(warning==='badSave')warning='';
   persist();toGame();
@@ -239,6 +238,7 @@ document.addEventListener('click',event=>{
   else if(key==='language')setLanguage(settings.lang==='ru'?'en':'ru');
   else if(key==='new'){if(activeSave())openPanel('replace');else start();}
   else if(key==='start')start();
+  else if(key==='replay'&&top()==='ending')start(run().seed);
   else if(key==='continue'&&activeSave())toGame();
   else if(['rig','pause','settings','guide'].includes(key))openPanel(key);
 });

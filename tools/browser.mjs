@@ -158,7 +158,8 @@ async function smoke() {
   assert.equal((await ledger()).record.wins,1);
   assert.equal(await page.locator('dialog').getAttribute('data-panel'),'ending');
   await capture('07-victory');
-  await button('start').click();
+  await button('replay').click();
+  assert.deepEqual((await ledger()).run,newRun(r.seed));
   while((r=(await ledger()).run).phase==='watch')await press('w');
   assert.equal(r.phase,'lost');await capture('08-defeat');
   await button('menu').click();assert.ok(await button('new').isVisible());
@@ -180,7 +181,7 @@ async function smoke() {
   assert.ok(await page.locator('#notice').isVisible());
   await button('new').click();assert.equal((await ledger()).run.turn,0);
   checkRequests();
-  const report={browser:await browser.version(),url,validated:['RU/EN menu','volume, mute, motion and language persisted','pointer and keyboard targeting','bell, winding and echoes','pause and focus loss','new-game confirmation','resume on reload','salvage resume','complete victory','defeat and restart','three desktop sizes','corrupt-save recovery'],maxEnemies,tookBell,resourceCount:requests.size,completedImageReloads:cancelledImages.length,consoleErrors:errors};
+  const report={browser:await browser.version(),url,validated:['RU/EN menu','volume, mute, motion and language persisted','pointer and keyboard targeting','bell, winding and echoes','pause and focus loss','new-game confirmation','resume on reload','salvage resume','complete victory','defeat and restart','identical chart replay','three desktop sizes','corrupt-save recovery'],maxEnemies,tookBell,resourceCount:requests.size,completedImageReloads:cancelledImages.length,consoleErrors:errors};
   report.audio=await inspectSound(browser,url);
   report.fallbacks=await checkFallbacks(browser,url);
   await writeFile(path.join(output,'browser.json'),JSON.stringify(report,null,2)+'\n');
