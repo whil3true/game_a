@@ -1,3 +1,3 @@
 # Resume development
 
-Work on feature/initial-game-development, based on origin/dev at caaa2f0. Check git status and git log before editing. The initial checkpoint contains research and design. Next implement seeded rules and tests. No production build or browser tests have run yet.
+The working branch is feature/initial-game-development from caaa2f0 on dev. Draft PR 1 targets dev. Run npm ci, npm test and npm run balance. The rules checkpoint covers all four watches, six kinds of events, salvage and both endings. Continue with the browser view, local saves, sound, release assembly and visual QA.
